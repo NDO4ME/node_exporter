@@ -1,10 +1,10 @@
 [package]
 name = "rmetrics"
-version = "1.0.0"
+version = "1.0.1"
 edition = "2021"
 description = "Lightweight, stateless, single-binary system metrics service — a minimal alternative to node_exporter"
 license = "MIT"
-repository = "https://codeberg.org/RootOPSOVHrepo/node_exporter"
+repository = "https://github.com/NDO4ME/node_exporter"
 readme = "README.md"
 
 [[bin]]

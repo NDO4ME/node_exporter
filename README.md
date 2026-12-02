@@ -1,5 +1,9 @@
 # rmetrics
 
+[![CI](https://github.com/NDO4ME/node_exporter/actions/workflows/ci.yml/badge.svg)](https://github.com/NDO4ME/node_exporter/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/NDO4ME/node_exporter)](https://github.com/NDO4ME/node_exporter/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 A tiny, stateless alternative to `node_exporter`. `rmetrics` reads `/proc` and
 `/sys` fresh on every HTTP request — no scrape loop, no cache, no history —
 and returns CPU, memory, disk, and load metrics as JSON. It ships as a single
@@ -24,6 +28,19 @@ static binary with no runtime dependencies.
   `accept()` before a single byte of the HTTP request is parsed.
 
 ## Install
+
+Download the latest static binary from the
+[releases page](https://github.com/NDO4ME/node_exporter/releases/latest) and
+verify it against `SHA256SUMS`:
+
+```bash
+VERSION=v1.0.1
+BASE=https://github.com/NDO4ME/node_exporter/releases/download/$VERSION
+curl -fsSLO $BASE/rmetrics-$VERSION-x86_64-unknown-linux-musl
+curl -fsSLO $BASE/SHA256SUMS
+sha256sum --ignore-missing -c SHA256SUMS
+chmod +x rmetrics-$VERSION-x86_64-unknown-linux-musl
+```
 
 Running the binary as root, when it isn't installed yet, bootstraps itself:
 
