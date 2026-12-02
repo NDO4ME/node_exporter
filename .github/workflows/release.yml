@@ -43,7 +43,7 @@ jobs:
           (cd dist && sha256sum "$name" "$name.tar.gz" > SHA256SUMS)
           ls -l dist
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist/*
