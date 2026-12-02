@@ -1,0 +1,24 @@
+[package]
+name = "rmetrics"
+version = "1.0.0"
+edition = "2021"
+description = "Lightweight, stateless, single-binary system metrics service — a minimal alternative to node_exporter"
+license = "MIT"
+repository = "https://codeberg.org/RootOPSOVHrepo/node_exporter"
+readme = "README.md"
+
+[[bin]]
+name = "rmetrics"
+path = "src/main.rs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+libc = "0.2"
+
+[profile.release]
+lto = true
+opt-level = "z"
+panic = "abort"
+strip = true
+codegen-units = 1

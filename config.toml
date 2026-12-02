@@ -1,0 +1,14 @@
+# rmetrics config
+# Port the HTTP server listens on.
+port = 9100
+
+# Address to bind the listener to.
+bind_address = "0.0.0.0"
+
+# Log verbosity: debug, info, error
+log_level = "info"
+
+# Allowlisted clients. Supports single IPs and CIDR ranges.
+# Connections from any other address are dropped before the HTTP
+# request is even parsed.
+allowed_ips = ["127.0.0.1"]

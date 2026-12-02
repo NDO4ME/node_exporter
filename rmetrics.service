@@ -1,0 +1,33 @@
+[Unit]
+Description=rmetrics - lightweight stateless system metrics service
+After=network.target
+Documentation=https://localhost/README.md
+
+[Service]
+Type=simple
+ExecStart=/opt/rmetrics/rmetrics
+WorkingDirectory=/opt/rmetrics
+Restart=on-failure
+RestartSec=2
+
+# Principle of least privilege: the process itself never runs as root.
+# Installation (this unit file, the dedicated user, /opt layout) is the
+# only part of the lifecycle that needs root.
+User=rmetrics
+Group=rmetrics
+
+# Minimal capability instead of root: lets the service read files that
+# are only group/other-restricted (e.g. some /sys or diskstats paths)
+# without any broader privilege. Drop entirely if not needed on your system.
+AmbientCapabilities=CAP_DAC_READ_SEARCH
+CapabilityBoundingSet=CAP_DAC_READ_SEARCH
+
+# Hardening: no writes needed outside of nothing at all (stateless).
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadOnlyPaths=/proc /sys
+
+[Install]
+WantedBy=multi-user.target
