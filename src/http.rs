@@ -7,9 +7,42 @@ use crate::logging::{log, LogLevel};
 use serde_json::json;
 use std::io::{Read, Write};
 use std::net::{IpAddr, TcpListener, TcpStream};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::thread;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+/// Hard cap on concurrent handler threads. Excess connections are dropped
+/// immediately, so memory and thread usage stay bounded no matter what an
+/// allowlisted peer does.
+const MAX_CONNECTIONS: usize = 64;
+
+/// Handlers only parse a short request and serialize JSON; a small stack is
+/// plenty and keeps per-connection memory low.
+const HANDLER_STACK_BYTES: usize = 256 * 1024;
+
+/// Back-off after a failed `accept()` (e.g. EMFILE) so the loop cannot spin.
+const ACCEPT_ERROR_BACKOFF: Duration = Duration::from_millis(100);
+
+static ACTIVE_CONNECTIONS: AtomicUsize = AtomicUsize::new(0);
+
+struct ConnectionSlot;
+
+impl ConnectionSlot {
+    fn acquire() -> Option<ConnectionSlot> {
+        if ACTIVE_CONNECTIONS.fetch_add(1, Ordering::AcqRel) >= MAX_CONNECTIONS {
+            ACTIVE_CONNECTIONS.fetch_sub(1, Ordering::AcqRel);
+            return None;
+        }
+        Some(ConnectionSlot)
+    }
+}
+
+impl Drop for ConnectionSlot {
+    fn drop(&mut self) {
+        ACTIVE_CONNECTIONS.fetch_sub(1, Ordering::AcqRel);
+    }
+}
 
 /// Applied to every accepted connection. Without this, a client that opens
 /// a socket and never sends data (or trickles it in) would block its
@@ -33,6 +66,7 @@ pub fn serve(cfg: Arc<Config>) -> std::io::Result<()> {
             Ok(s) => s,
             Err(e) => {
                 log(&cfg, LogLevel::Error, &format!("accept_error: {}", e));
+                thread::sleep(ACCEPT_ERROR_BACKOFF);
                 continue;
             }
         };
@@ -53,15 +87,34 @@ pub fn serve(cfg: Arc<Config>) -> std::io::Result<()> {
             }
         }
 
+        let Some(slot) = ConnectionSlot::acquire() else {
+            log(
+                &cfg,
+                LogLevel::Error,
+                "connection limit reached, dropping connection",
+            );
+            continue;
+        };
+
         let _ = stream.set_read_timeout(Some(IO_TIMEOUT));
         let _ = stream.set_write_timeout(Some(IO_TIMEOUT));
 
-        let cfg = Arc::clone(&cfg);
-        thread::spawn(move || {
-            if let Err(e) = handle_connection(stream, &cfg) {
-                log(&cfg, LogLevel::Error, &format!("connection_error: {}", e));
-            }
-        });
+        let handler_cfg = Arc::clone(&cfg);
+        let spawned = thread::Builder::new()
+            .stack_size(HANDLER_STACK_BYTES)
+            .spawn(move || {
+                let _slot = slot;
+                if let Err(e) = handle_connection(stream, &handler_cfg) {
+                    log(
+                        &handler_cfg,
+                        LogLevel::Error,
+                        &format!("connection_error: {}", e),
+                    );
+                }
+            });
+        if let Err(e) = spawned {
+            log(&cfg, LogLevel::Error, &format!("thread_spawn_error: {}", e));
+        }
     }
 
     Ok(())

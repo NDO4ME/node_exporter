@@ -15,6 +15,14 @@ the project adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 - Source is `rustfmt`-formatted and clean under `clippy -D warnings`.
 
+### Fixed
+- Concurrent connections are capped (64); excess connections are dropped
+  instead of spawning unbounded threads. Handler threads use a small stack.
+- A failed thread spawn no longer aborts the process.
+- Logging no longer panics when stdout is closed or a pipe is broken.
+- `accept()` errors (e.g. file-descriptor exhaustion) back off instead of
+  spinning the CPU.
+
 ## [1.0.0]
 
 - Initial release: stateless `/proc` and `/sys` metrics (CPU, memory, disk,

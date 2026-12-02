@@ -1,4 +1,5 @@
 use crate::config::Config;
+use std::io::Write;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 #[derive(PartialEq, PartialOrd, Eq, Ord, Debug, Clone, Copy)]
@@ -33,18 +34,26 @@ pub fn log(cfg: &Config, level: LogLevel, msg: &str) {
     if level < min_level {
         return;
     }
-    let secs = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0);
-    println!("{} [{}] {}", secs, level.as_str(), msg);
+    write_line(level, msg);
 }
 
 /// For use before a Config exists yet (e.g. during install/bootstrap).
 pub fn log_raw(level: LogLevel, msg: &str) {
+    write_line(level, msg);
+}
+
+/// Write errors (closed stdout, broken pipe) are ignored on purpose: with
+/// `panic = "abort"`, a panicking `println!` would take the whole service down.
+fn write_line(level: LogLevel, msg: &str) {
     let secs = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_secs())
         .unwrap_or(0);
-    println!("{} [{}] {}", secs, level.as_str(), msg);
+    let _ = writeln!(
+        std::io::stdout().lock(),
+        "{} [{}] {}",
+        secs,
+        level.as_str(),
+        msg
+    );
 }
