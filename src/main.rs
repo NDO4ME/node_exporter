@@ -76,8 +76,12 @@ fn main() {
         return;
     }
 
-    let wants_install = args.iter().any(|a| a == "--install" || a == "--install-only");
-    let no_start = args.iter().any(|a| a == "--no-start" || a == "--install-only");
+    let wants_install = args
+        .iter()
+        .any(|a| a == "--install" || a == "--install-only");
+    let no_start = args
+        .iter()
+        .any(|a| a == "--no-start" || a == "--install-only");
 
     if wants_install {
         if let Err(e) = install::install(!no_start) {
@@ -90,7 +94,10 @@ fn main() {
     // No explicit flags: decide between bootstrap-install and run-in-place.
     if !install::is_installed() {
         if install::is_root() {
-            log_raw(LogLevel::Info, "not installed yet, running as root -> installing");
+            log_raw(
+                LogLevel::Info,
+                "not installed yet, running as root -> installing",
+            );
             if let Err(e) = install::install(true) {
                 log_raw(LogLevel::Error, &format!("install failed: {}", e));
                 std::process::exit(1);

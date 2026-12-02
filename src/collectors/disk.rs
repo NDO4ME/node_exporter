@@ -1,4 +1,4 @@
-use super::{Collector, CollectResult};
+use super::{CollectResult, Collector};
 use serde_json::{json, Value};
 use std::ffi::CString;
 use std::fs;
@@ -9,9 +9,28 @@ pub struct DiskCollector;
 /// Pseudo/virtual filesystems we don't report usage for — they either
 /// have no meaningful capacity or would just add noise.
 const SKIP_FSTYPES: &[&str] = &[
-    "proc", "sysfs", "devtmpfs", "devpts", "tmpfs", "cgroup", "cgroup2", "pstore", "bpf",
-    "tracefs", "debugfs", "securityfs", "mqueue", "hugetlbfs", "autofs", "overlay", "squashfs",
-    "fusectl", "configfs", "binfmt_misc", "rpc_pipefs", "nsfs",
+    "proc",
+    "sysfs",
+    "devtmpfs",
+    "devpts",
+    "tmpfs",
+    "cgroup",
+    "cgroup2",
+    "pstore",
+    "bpf",
+    "tracefs",
+    "debugfs",
+    "securityfs",
+    "mqueue",
+    "hugetlbfs",
+    "autofs",
+    "overlay",
+    "squashfs",
+    "fusectl",
+    "configfs",
+    "binfmt_misc",
+    "rpc_pipefs",
+    "nsfs",
 ];
 
 struct MountPoint {
@@ -41,6 +60,9 @@ fn parse_mounts() -> Result<Vec<MountPoint>, String> {
     Ok(out)
 }
 
+// libc statvfs field widths differ per target (u32 on 32-bit); the casts are
+// no-ops on x86_64 but keep other targets compiling.
+#[allow(clippy::unnecessary_cast)]
 fn statvfs_usage(path: &str) -> Option<(u64, u64, u64)> {
     let c_path = CString::new(path).ok()?;
     let mut stat: MaybeUninit<libc::statvfs> = MaybeUninit::uninit();

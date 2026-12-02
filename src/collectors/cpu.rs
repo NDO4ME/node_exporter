@@ -1,4 +1,4 @@
-use super::{Collector, CollectResult};
+use super::{CollectResult, Collector};
 use serde_json::{json, Value};
 use std::fs;
 use std::thread;
@@ -58,8 +58,7 @@ fn parse_line(line: &str) -> Option<CpuTimes> {
 }
 
 fn read_stat() -> Result<Vec<CpuTimes>, String> {
-    let contents = fs::read_to_string("/proc/stat")
-        .map_err(|e| format!("read_error: {}", e))?;
+    let contents = fs::read_to_string("/proc/stat").map_err(|e| format!("read_error: {}", e))?;
     let cpus: Vec<CpuTimes> = contents.lines().filter_map(parse_line).collect();
     if cpus.is_empty() {
         return Err("parse_error".to_string());

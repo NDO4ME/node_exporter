@@ -1,4 +1,4 @@
-use super::{Collector, CollectResult};
+use super::{CollectResult, Collector};
 use serde_json::json;
 use std::fs;
 

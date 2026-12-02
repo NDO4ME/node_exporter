@@ -1,4 +1,4 @@
-use super::{Collector, CollectResult};
+use super::{CollectResult, Collector};
 use serde_json::json;
 use std::collections::HashMap;
 use std::fs;
@@ -12,7 +12,6 @@ fn parse_meminfo(contents: &str) -> HashMap<String, u64> {
             continue;
         };
         let value_kb = rest
-            .trim()
             .split_whitespace()
             .next()
             .and_then(|v| v.parse::<u64>().ok())

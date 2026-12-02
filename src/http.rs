@@ -1,4 +1,6 @@
-use crate::collectors::{cpu::CpuCollector, disk::DiskCollector, load::LoadCollector, mem::MemCollector, Collector};
+use crate::collectors::{
+    cpu::CpuCollector, disk::DiskCollector, load::LoadCollector, mem::MemCollector, Collector,
+};
 use crate::config::Config;
 use crate::ip_allowlist;
 use crate::logging::{log, LogLevel};
@@ -39,7 +41,11 @@ pub fn serve(cfg: Arc<Config>) -> std::io::Result<()> {
 
         if let Some(ip) = peer_ip {
             if !ip_allowlist::is_peer_allowed(&cfg, &ip) {
-                log(&cfg, LogLevel::Info, &format!("rejected connection from {} (not allowlisted)", ip));
+                log(
+                    &cfg,
+                    LogLevel::Info,
+                    &format!("rejected connection from {} (not allowlisted)", ip),
+                );
                 // Drop the socket immediately without reading/writing anything —
                 // cheaper than parsing the request just to send a 403.
                 drop(stream);
@@ -132,7 +138,11 @@ fn handle_connection(mut stream: TcpStream, cfg: &Config) -> std::io::Result<()>
     );
 
     if req.method != "GET" {
-        return write_response(&mut stream, "405 Method Not Allowed", "{\"error\":\"method_not_allowed\"}");
+        return write_response(
+            &mut stream,
+            "405 Method Not Allowed",
+            "{\"error\":\"method_not_allowed\"}",
+        );
     }
 
     match req.path.as_str() {

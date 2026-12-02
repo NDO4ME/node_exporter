@@ -45,10 +45,16 @@ fn user_exists(user: &str) -> bool {
 
 fn create_dedicated_user() -> Result<(), String> {
     if user_exists(SERVICE_USER) {
-        log_raw(LogLevel::Info, &format!("system user '{}' already exists", SERVICE_USER));
+        log_raw(
+            LogLevel::Info,
+            &format!("system user '{}' already exists", SERVICE_USER),
+        );
         return Ok(());
     }
-    log_raw(LogLevel::Info, &format!("creating dedicated system user '{}'", SERVICE_USER));
+    log_raw(
+        LogLevel::Info,
+        &format!("creating dedicated system user '{}'", SERVICE_USER),
+    );
     run(
         "useradd",
         &[
@@ -67,7 +73,10 @@ fn remove_dedicated_user() -> Result<(), String> {
     if !user_exists(SERVICE_USER) {
         return Ok(());
     }
-    log_raw(LogLevel::Info, &format!("removing dedicated system user '{}'", SERVICE_USER));
+    log_raw(
+        LogLevel::Info,
+        &format!("removing dedicated system user '{}'", SERVICE_USER),
+    );
     run("userdel", &[SERVICE_USER])
 }
 
@@ -117,7 +126,9 @@ fn copy_self_to_install_dir() -> Result<(), String> {
     let current_exe = std::env::current_exe().map_err(|e| e.to_string())?;
     fs::create_dir_all(INSTALL_DIR).map_err(|e| e.to_string())?;
     fs::copy(&current_exe, BINARY_PATH).map_err(|e| e.to_string())?;
-    let mut perms = fs::metadata(BINARY_PATH).map_err(|e| e.to_string())?.permissions();
+    let mut perms = fs::metadata(BINARY_PATH)
+        .map_err(|e| e.to_string())?
+        .permissions();
     perms.set_mode(0o755);
     fs::set_permissions(BINARY_PATH, perms).map_err(|e| e.to_string())?;
     Ok(())
@@ -131,7 +142,14 @@ fn write_default_config_if_missing() -> Result<(), String> {
 }
 
 fn chown_install_dir() -> Result<(), String> {
-    run("chown", &["-R", &format!("{}:{}", SERVICE_USER, SERVICE_USER), INSTALL_DIR])
+    run(
+        "chown",
+        &[
+            "-R",
+            &format!("{}:{}", SERVICE_USER, SERVICE_USER),
+            INSTALL_DIR,
+        ],
+    )
 }
 
 pub fn install(start_after_install: bool) -> Result<(), String> {
@@ -150,14 +168,20 @@ pub fn install(start_after_install: bool) -> Result<(), String> {
     create_dedicated_user()?;
     chown_install_dir()?;
 
-    log_raw(LogLevel::Info, &format!("writing systemd unit to {}", UNIT_PATH));
+    log_raw(
+        LogLevel::Info,
+        &format!("writing systemd unit to {}", UNIT_PATH),
+    );
     fs::write(UNIT_PATH, systemd_unit_contents()).map_err(|e| e.to_string())?;
 
     run("systemctl", &["daemon-reload"])?;
 
     if start_after_install {
         run("systemctl", &["enable", "--now", SERVICE_NAME])?;
-        log_raw(LogLevel::Info, &format!("service '{}' enabled and started", SERVICE_NAME));
+        log_raw(
+            LogLevel::Info,
+            &format!("service '{}' enabled and started", SERVICE_NAME),
+        );
     } else {
         log_raw(
             LogLevel::Info,
@@ -177,7 +201,9 @@ pub fn install(start_after_install: bool) -> Result<(), String> {
 /// restarts the unit.
 pub fn update() -> Result<(), String> {
     if !is_root() {
-        return Err("--update requires root (writes /opt/rmetrics and restarts the unit)".to_string());
+        return Err(
+            "--update requires root (writes /opt/rmetrics and restarts the unit)".to_string(),
+        );
     }
     if !is_installed() {
         return Err("not installed yet; run --install first".to_string());
@@ -197,7 +223,10 @@ pub fn update() -> Result<(), String> {
     run("systemctl", &["daemon-reload"])?;
     run("systemctl", &["start", SERVICE_NAME])?;
 
-    log_raw(LogLevel::Info, "update complete; config.toml left untouched");
+    log_raw(
+        LogLevel::Info,
+        "update complete; config.toml left untouched",
+    );
     Ok(())
 }
 
@@ -206,7 +235,10 @@ pub fn uninstall() -> Result<(), String> {
         return Err("--uninstall requires root".to_string());
     }
 
-    log_raw(LogLevel::Info, "stopping and disabling service (if running)");
+    log_raw(
+        LogLevel::Info,
+        "stopping and disabling service (if running)",
+    );
     let _ = run("systemctl", &["stop", SERVICE_NAME]);
     let _ = run("systemctl", &["disable", SERVICE_NAME]);
 

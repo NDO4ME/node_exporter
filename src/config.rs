@@ -7,7 +7,7 @@ use std::net::{IpAddr, Ipv4Addr};
 /// a single address family removes the classic footgun where a dual-stack
 /// listener reports IPv4 peers as IPv4-mapped IPv6 (`::ffff:127.0.0.1`)
 /// and an `allowed_ips = ["127.0.0.1"]` rule then silently matches nothing.
-
+///
 /// A single allowlist entry: either an exact IPv4 address or a CIDR range.
 #[derive(Debug, Clone)]
 pub enum IpRule {
@@ -28,7 +28,11 @@ fn cidr_contains(network: &Ipv4Addr, prefix: u8, addr: &Ipv4Addr) -> bool {
     if prefix > 32 {
         return false;
     }
-    let mask: u32 = if prefix == 0 { 0 } else { !0u32 << (32 - prefix) };
+    let mask: u32 = if prefix == 0 {
+        0
+    } else {
+        !0u32 << (32 - prefix)
+    };
     let net_bits = u32::from_be_bytes(network.octets()) & mask;
     let addr_bits = u32::from_be_bytes(addr.octets()) & mask;
     net_bits == addr_bits
@@ -272,11 +276,16 @@ mod tests {
         assert!(parse_ip_rule("10.0.0.0/33").is_none());
         assert!(parse_ip_rule("10.0.0.0/24").is_some());
 
-        let mut cfg = Config::default();
-        cfg.bind_address = "::".to_string();
-        assert!(cfg.validated_bind_address().is_err());
-        cfg.bind_address = "0.0.0.0".to_string();
-        assert!(cfg.validated_bind_address().is_ok());
+        let v6 = Config {
+            bind_address: "::".to_string(),
+            ..Config::default()
+        };
+        assert!(v6.validated_bind_address().is_err());
+        let v4 = Config {
+            bind_address: "0.0.0.0".to_string(),
+            ..Config::default()
+        };
+        assert!(v4.validated_bind_address().is_ok());
     }
 
     #[test]
