@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: -D warnings
+
+jobs:
+  lint:
+    name: Format and lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install toolchain
+        run: rustup toolchain install stable --profile minimal --component rustfmt,clippy --no-self-update
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install toolchain
+        run: rustup toolchain install stable --profile minimal --no-self-update
+      - run: cargo test --locked
+
+  static-build:
+    name: Static musl build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install toolchain
+        run: rustup toolchain install stable --profile minimal --target x86_64-unknown-linux-musl --no-self-update
+      - run: cargo build --locked --release --target x86_64-unknown-linux-musl
+      - name: Verify binary is static
+        run: |
+          bin=target/x86_64-unknown-linux-musl/release/rmetrics
+          file "$bin"
+          if ldd "$bin" 2>&1 | grep -qv -e 'not a dynamic executable' -e 'statically linked'; then
+            echo "binary is dynamically linked" >&2
+            exit 1
+          fi
+      - name: Smoke test
+        run: |
+          bin=target/x86_64-unknown-linux-musl/release/rmetrics
+          printf 'port = 19100\nbind_address = "127.0.0.1"\nallowed_ips = ["127.0.0.1"]\n' > smoke.toml
+          "$bin" --config smoke.toml &
+          pid=$!
+          trap 'kill $pid' EXIT
+          for _ in $(seq 1 20); do
+            curl -fsS http://127.0.0.1:19100/health && break
+            sleep 0.25
+          done
+          curl -fsS http://127.0.0.1:19100/health | grep -q '"status":"ok"'
+          for ep in cpu mem disk load; do
+            curl -fsS "http://127.0.0.1:19100/metrics/$ep" | grep -q '"available":true'
+          done
+          curl -fsS http://127.0.0.1:19100/metrics | grep -q '"version":1'
